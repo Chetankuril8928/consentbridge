@@ -3,6 +3,8 @@ import os
 from pathlib import Path
 from urllib.parse import urlparse
 
+from corsheaders.defaults import default_headers
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = os.environ.get(
@@ -172,6 +174,11 @@ CORS_ALLOWED_ORIGINS = list(
 )
 # Public SDK endpoints may be embedded on external origins; origin checks are enforced per API key.
 CORS_URLS_REGEX = r"^/api/.*$"
+CORS_ALLOW_HEADERS = (
+    *default_headers,
+    "x-consentbridge-key",
+    "x-consentbridge-secret",
+)
 
 CSRF_TRUSTED_ORIGINS = list(
     dict.fromkeys(
