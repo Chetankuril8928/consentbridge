@@ -80,6 +80,21 @@ Server-to-server lookup of a user's current consent records.
   }
   ```
 
+### `POST /api/v1/public/contact/`
+Submits a public contact inquiry from the marketing website.
+- **Auth:** Public (rate-limited)
+- **Request Body:**
+  ```json
+  {
+    "name": "Aarav Nair",
+    "email": "aarav@company.com",
+    "organization": "Acme Retail Pvt Ltd",
+    "topic": "Product Walkthrough",
+    "message": "Share your architecture questions..."
+  }
+  ```
+- **Response (`201 Created`):** Returns the saved inquiry (`id`, `name`, `email`, `organization`, `topic`, `message`, `created_at`).
+
 ---
 
 ## 4. Auth & Onboarding
@@ -90,6 +105,8 @@ Server-to-server lookup of a user's current consent records.
 | `POST` | `/api/v1/auth/login/` | Sign in (`email`, `password`) |
 | `POST` | `/api/v1/auth/logout/` | Sign out |
 | `GET` | `/api/v1/auth/me/` | Current authenticated user & company |
+| `POST` | `/api/v1/auth/password-reset/` | Request password reset link (`email`) |
+| `POST` | `/api/v1/auth/password-reset/confirm/` | Confirm reset (`uid`, `token`, `new_password`) |
 | `POST` | `/api/v1/onboarding/` | Self-serve company + admin account creation (`company_name`, `industry`, `domain`, `dpo_name`, `dpo_email`, `plan`, `admin_name`, `admin_email`, `password`, `allowed_origins`) |
 
 ---

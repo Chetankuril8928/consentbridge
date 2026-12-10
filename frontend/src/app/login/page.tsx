@@ -23,6 +23,8 @@ function LoginContent() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [forgotMode, setForgotMode] = useState(false);
+  const [resetMessage, setResetMessage] = useState("");
 
   async function signInWith(targetEmail: string, targetPassword: string) {
     setError("");
@@ -49,6 +51,24 @@ function LoginContent() {
     signInWith(email, password);
   }
 
+  async function handleForgotSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setResetMessage("");
+    setLoading(true);
+    try {
+      const res = await apiFetch<{ detail: string }>("/auth/password-reset/", {
+        method: "POST",
+        body: JSON.stringify({ email }),
+      });
+      setResetMessage(res.detail);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not request password reset.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <div className="mx-auto grid max-w-5xl gap-8 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:px-8">
       <div className="lg:col-span-5">
@@ -67,38 +87,91 @@ function LoginContent() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">Email</label>
-              <input
-                required
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@retailmart.demo"
-                className="w-full rounded-[6px] border border-slate-300 px-3 py-2 text-sm"
-              />
+          {resetMessage && (
+            <div className="mt-4 rounded-[6px] border border-teal-200 bg-teal-50 px-3 py-2 text-xs text-teal-800">
+              {resetMessage}
             </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">Password</label>
-              <input
-                required
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••••••"
-                className="w-full rounded-[6px] border border-slate-300 px-3 py-2 text-sm"
-              />
-            </div>
+          )}
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full rounded-[6px] bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
-            >
-              {loading ? "Signing in..." : "Sign in"}
-            </button>
-          </form>
+          {forgotMode ? (
+            <form onSubmit={handleForgotSubmit} className="mt-5 space-y-4">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">Account Email</label>
+                <input
+                  required
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="admin@retailmart.demo"
+                  className="w-full rounded-[6px] border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full rounded-[6px] bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
+              >
+                {loading ? "Sending..." : "Send reset link"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setForgotMode(false);
+                  setError("");
+                  setResetMessage("");
+                }}
+                className="w-full text-center text-xs font-semibold text-slate-600 hover:text-slate-900"
+              >
+                Back to sign in
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">Email</label>
+                <input
+                  required
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="admin@retailmart.demo"
+                  className="w-full rounded-[6px] border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <div className="mb-1 flex items-center justify-between">
+                  <label className="block text-xs font-semibold text-slate-700">Password</label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForgotMode(true);
+                      setError("");
+                      setResetMessage("");
+                    }}
+                    className="text-xs font-semibold text-blue-700 hover:underline"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+                <input
+                  required
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••••••"
+                  className="w-full rounded-[6px] border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full rounded-[6px] bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
+              >
+                {loading ? "Signing in..." : "Sign in"}
+              </button>
+            </form>
+          )}
 
           <div className="mt-5 border-t border-slate-200 pt-4 text-xs text-slate-600">
             Need a new workspace?{" "}

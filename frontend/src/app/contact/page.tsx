@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CheckCircle2, Mail, ShieldCheck } from "lucide-react";
 import { PublicShell } from "@/components/PublicShell";
+import { apiFetch } from "@/lib/api";
 
 export default function ContactPage() {
   const [name, setName] = useState("");
@@ -10,11 +11,31 @@ export default function ContactPage() {
   const [company, setCompany] = useState("");
   const [topic, setTopic] = useState("Product Walkthrough");
   const [message, setMessage] = useState("");
-  const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [submittedId, setSubmittedId] = useState<string | null>(null);
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setSubmitted(true);
+    setSubmitting(true);
+    setError("");
+    try {
+      const res = await apiFetch<{ id: string }>("/public/contact/", {
+        method: "POST",
+        body: JSON.stringify({
+          name,
+          email,
+          organization: company,
+          topic,
+          message,
+        }),
+      });
+      setSubmittedId(res.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to submit inquiry.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -34,21 +55,22 @@ export default function ContactPage() {
       <section className="mx-auto grid max-w-5xl gap-8 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:px-8">
         <div className="lg:col-span-7">
           <div className="rounded-[6px] border border-slate-200 bg-white p-6">
-            {submitted ? (
+            {submittedId ? (
               <div className="space-y-3 py-6">
                 <div className="inline-flex h-10 w-10 items-center justify-center rounded-[6px] bg-teal-50 text-teal-700">
                   <CheckCircle2 className="h-5 w-5" />
                 </div>
-                <h2 className="text-lg font-bold text-slate-900">Inquiry Prepared</h2>
+                <h2 className="text-lg font-bold text-slate-900">Inquiry Received</h2>
                 <p className="text-sm text-slate-600">
-                  Thank you, {name}. In this local environment, no external ticketing server is attached.
-                  You can also email <code>hello@consentbridge.local</code> or launch a live workspace
+                  Thank you, {name}. Your inquiry has been recorded (reference{" "}
+                  <code>{submittedId}</code>). You can also email{" "}
+                  <code>hello@consentbridge.local</code> or launch a live workspace
                   immediately from Onboarding.
                 </p>
                 <button
                   type="button"
                   onClick={() => {
-                    setSubmitted(false);
+                    setSubmittedId(null);
                     setMessage("");
                   }}
                   className="rounded-[6px] border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50"
@@ -119,11 +141,18 @@ export default function ContactPage() {
                   />
                 </div>
 
+                {error ? (
+                  <p className="rounded-[6px] border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                    {error}
+                  </p>
+                ) : null}
+
                 <button
                   type="submit"
-                  className="rounded-[6px] bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-800"
+                  disabled={submitting}
+                  className="rounded-[6px] bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
                 >
-                  Submit Inquiry
+                  {submitting ? "Submitting..." : "Submit Inquiry"}
                 </button>
               </form>
             )}

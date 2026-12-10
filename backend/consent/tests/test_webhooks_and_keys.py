@@ -1,7 +1,11 @@
 """Tests for API key hashing/scoping and HMAC-signed webhook delivery retries."""
 import json
+from datetime import timedelta
+from unittest.mock import patch
+
 from django.core.management import call_command
 from django.test import TestCase
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from consent.models import ApiKey, Company, ConsentEvent, WebhookDelivery, WebhookEndpoint
@@ -107,3 +111,29 @@ class WebhooksAndKeysTests(TestCase):
         deliver_webhook(failing_delivery, http_post=failing_poster)
         self.assertEqual(failing_delivery.status, "failed")
         self.assertIsNone(failing_delivery.next_retry_at)
+
+    def test_retry_webhooks_command_processes_due_deliveries(self):
+        endpoint = WebhookEndpoint.objects.create(
+            company=self.retailmart,
+            url="https://receiver.retailmart.demo/retry-test",
+            events=["consent.granted"],
+            signing_secret=WebhookEndpoint.generate_signing_secret(),
+            is_active=True,
+        )
+        due_delivery = WebhookDelivery.objects.create(
+            company=self.retailmart,
+            endpoint=endpoint,
+            event_type="consent.granted",
+            payload={"event": "consent.granted"},
+            signature="",
+            status="retrying",
+            attempt_count=1,
+            max_attempts=3,
+            next_retry_at=timezone.now() - timedelta(seconds=5),
+        )
+        with patch("consent.webhooks._default_http_post", return_value=(200, "ok")):
+            call_command("retry_webhooks")
+
+        due_delivery.refresh_from_db()
+        self.assertEqual(due_delivery.status, "delivered")
+        self.assertEqual(due_delivery.attempt_count, 2)

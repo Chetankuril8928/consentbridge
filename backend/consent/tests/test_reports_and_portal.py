@@ -5,7 +5,7 @@ from django.core.management import call_command
 from django.test import TestCase
 from rest_framework.test import APIClient
 
-from consent.models import ConsentEvent, ConsentRecord
+from consent.models import ConsentEvent, ContactInquiry, ConsentRecord
 
 
 class ReportsAndPortalTests(TestCase):
@@ -70,3 +70,57 @@ class ReportsAndPortalTests(TestCase):
         latest_ev = ConsentEvent.objects.filter(consent_record=rec).first()
         self.assertEqual(latest_ev.event_type, "withdrawn")
         self.assertEqual(latest_ev.source, "portal")
+
+    def test_public_contact_inquiry_submission(self):
+        resp = self.client.post(
+            "/api/v1/public/contact/",
+            {
+                "name": "Aarav Nair",
+                "email": "aarav@company.com",
+                "organization": "Acme Retail Pvt Ltd",
+                "topic": "Product Walkthrough",
+                "message": "Interested in deploying ConsentBridge.",
+            },
+            format="json",
+        )
+        self.assertEqual(resp.status_code, 201)
+        self.assertEqual(ContactInquiry.objects.count(), 1)
+        inquiry = ContactInquiry.objects.first()
+        self.assertEqual(inquiry.organization, "Acme Retail Pvt Ltd")
+        self.assertEqual(str(inquiry.id), resp.json()["id"])
+
+    def test_password_reset_request_and_confirm(self):
+        # Unknown email still returns 200 to prevent enumeration
+        unknown_resp = self.client.post(
+            "/api/v1/auth/password-reset/",
+            {"email": "nonexistent@example.com"},
+            format="json",
+        )
+        self.assertEqual(unknown_resp.status_code, 200)
+
+        # Known user receives email with uid & token
+        req_resp = self.client.post(
+            "/api/v1/auth/password-reset/",
+            {"email": "admin@retailmart.demo"},
+            format="json",
+        )
+        self.assertEqual(req_resp.status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+        body = mail.outbox[0].body
+        uid = body.split("uid=")[1].split("&token=")[0]
+        token = body.split("token=")[1].splitlines()[0].strip()
+
+        confirm_resp = self.client.post(
+            "/api/v1/auth/password-reset/confirm/",
+            {"uid": uid, "token": token, "new_password": "NewStrongPassword!2026"},
+            format="json",
+        )
+        self.assertEqual(confirm_resp.status_code, 200)
+
+        # New password works for login
+        login_resp = self.client.post(
+            "/api/v1/auth/login/",
+            {"email": "admin@retailmart.demo", "password": "NewStrongPassword!2026"},
+            format="json",
+        )
+        self.assertEqual(login_resp.status_code, 200)

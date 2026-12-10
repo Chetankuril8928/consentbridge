@@ -5,6 +5,7 @@ from .models import (
     Company,
     ConsentEvent,
     ConsentRecord,
+    ContactInquiry,
     DataPrincipal,
     NoticeVersion,
     PrincipalMagicToken,
@@ -26,3 +27,4 @@ admin.site.register(ConsentEvent)
 admin.site.register(WebhookEndpoint)
 admin.site.register(WebhookDelivery)
 admin.site.register(AuditLog)
+admin.site.register(ContactInquiry)

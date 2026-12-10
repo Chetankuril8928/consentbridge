@@ -11,6 +11,7 @@ from .models import (
     Company,
     ConsentEvent,
     ConsentRecord,
+    ContactInquiry,
     DataPrincipal,
     NoticeVersion,
     Purpose,
@@ -391,3 +392,24 @@ class PortalMagicLinkRequestSerializer(serializers.Serializer):
 
 class PortalVerifySerializer(serializers.Serializer):
     token = serializers.CharField(max_length=256)
+
+
+class ContactInquirySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ContactInquiry
+        fields = ["id", "name", "email", "organization", "topic", "message", "created_at"]
+        read_only_fields = ["id", "created_at"]
+
+
+class PasswordResetRequestSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer):
+    uid = serializers.CharField(max_length=128)
+    token = serializers.CharField(max_length=256)
+    new_password = serializers.CharField(write_only=True, min_length=8)
+
+    def validate_new_password(self, value):
+        validate_password(value)
+        return value

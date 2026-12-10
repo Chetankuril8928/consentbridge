@@ -4,6 +4,7 @@ from urllib.parse import urlparse
 
 from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
 from django.db import transaction
 from django.db.models import Count, Max, Q
@@ -12,6 +13,8 @@ from django.http import HttpResponse
 from django.middleware.csrf import get_token
 from django.utils import timezone
 from django.utils.decorators import method_decorator
+from django.utils.encoding import force_bytes, force_str
+from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import permissions, status
 from rest_framework.decorators import action
@@ -42,8 +45,11 @@ from .serializers import (
     CompanySerializer,
     ConsentEventSerializer,
     ConsentRecordSerializer,
+    ContactInquirySerializer,
     NoticeVersionSerializer,
     OnboardingSerializer,
+    PasswordResetConfirmSerializer,
+    PasswordResetRequestSerializer,
     PortalMagicLinkRequestSerializer,
     PortalVerifySerializer,
     PublicConsentSubmitSerializer,
@@ -197,6 +203,81 @@ class MeView(APIView):
 
     def get(self, request):
         return Response({"user": UserSerializer(request.user).data})
+
+
+class PasswordResetRequestView(APIView):
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [AuthRateThrottle]
+
+    def post(self, request):
+        serializer = PasswordResetRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data["email"].lower()
+        user = User.objects.filter(email__iexact=email, is_active=True).first()
+        if user:
+            uid = urlsafe_base64_encode(force_bytes(user.pk))
+            token = default_token_generator.make_token(user)
+            reset_url = f"{settings.PUBLIC_APP_URL}/reset-password?uid={uid}&token={token}"
+            send_mail(
+                subject="Reset your ConsentBridge password",
+                message=(
+                    f"Hello {user.full_name or user.email},\n\n"
+                    "Use the link below to reset your ConsentBridge console password:\n"
+                    f"{reset_url}\n\n"
+                    "If you did not request this, you can safely ignore this email."
+                ),
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[user.email],
+                fail_silently=False,
+            )
+            record_audit(
+                company=user.company,
+                actor_user=user,
+                actor_label=user.email,
+                action="user.password_reset_requested",
+                target_type="User",
+                target_id=str(user.id),
+                request=request,
+            )
+        return Response({"detail": "If an active account exists for this email, a password reset link has been sent."})
+
+
+class PasswordResetConfirmView(APIView):
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [AuthRateThrottle]
+
+    def post(self, request):
+        serializer = PasswordResetConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        uid = serializer.validated_data["uid"]
+        token = serializer.validated_data["token"]
+        new_password = serializer.validated_data["new_password"]
+
+        user = None
+        try:
+            user_id = force_str(urlsafe_base64_decode(uid))
+            user = User.objects.filter(pk=user_id, is_active=True).first()
+        except Exception:  # noqa: BLE001
+            user = None
+
+        if not user or not default_token_generator.check_token(user, token):
+            return Response(
+                {"detail": "Invalid or expired password reset link."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user.set_password(new_password)
+        user.save(update_fields=["password"])
+        record_audit(
+            company=user.company,
+            actor_user=user,
+            actor_label=user.email,
+            action="user.password_reset_completed",
+            target_type="User",
+            target_id=str(user.id),
+            request=request,
+        )
+        return Response({"detail": "Password has been reset successfully."})
 
 
 # ---------------------------------------------------------------------------
@@ -977,6 +1058,32 @@ class PublicServerConsentLookupView(APIView):
             "email": principal.email,
             "records": ConsentRecordSerializer(records, many=True).data,
         })
+
+
+class PublicContactSubmitView(APIView):
+    """Public contact inquiry endpoint for the marketing website."""
+
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+    throttle_classes = [AuthRateThrottle]
+
+    def post(self, request):
+        serializer = ContactInquirySerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        inquiry = serializer.save(ip_address=client_ip_from_request(request))
+        send_mail(
+            subject=f"[ConsentBridge Contact] {inquiry.topic} — {inquiry.organization}",
+            message=(
+                f"From: {inquiry.name} <{inquiry.email}>\n"
+                f"Organization: {inquiry.organization}\n"
+                f"Topic: {inquiry.topic}\n\n"
+                f"{inquiry.message}\n"
+            ),
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[settings.DEFAULT_FROM_EMAIL],
+            fail_silently=True,
+        )
+        return Response(ContactInquirySerializer(inquiry).data, status=status.HTTP_201_CREATED)
 
 
 # ---------------------------------------------------------------------------
