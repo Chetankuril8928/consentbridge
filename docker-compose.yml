@@ -1,0 +1,75 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-consentbridge}
+      POSTGRES_USER: ${POSTGRES_USER:-consentbridge}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-consentbridge}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-consentbridge} -d ${POSTGRES_DB:-consentbridge}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env.example
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-consentbridge}:${POSTGRES_PASSWORD:-consentbridge}@db:5432/${POSTGRES_DB:-consentbridge}
+      EMAIL_HOST: mailpit
+      EMAIL_PORT: "1025"
+    volumes:
+      - ./sdk:/app/sdk_dist:ro
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: http://localhost:8000/api/v1
+        NEXT_PUBLIC_SDK_URL: http://localhost:8000/sdk/consentbridge.js
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:8000/api/v1
+      INTERNAL_API_BASE_URL: http://backend:8000/api/v1
+      NEXT_PUBLIC_SDK_URL: http://localhost:8000/sdk/consentbridge.js
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+  demo-site:
+    image: nginx:alpine
+    restart: unless-stopped
+    volumes:
+      - ./demo-site:/usr/share/nginx/html:ro
+    ports:
+      - "3001:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:

@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RetailMart Demo Storefront — ConsentBridge Widget Integration</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
+      line-height: 1.5;
+    }
+    .demo-banner {
+      background: #fef3c7;
+      border-bottom: 1px solid #fcd34d;
+      color: #92400e;
+      padding: 8px 20px;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+    }
+    header {
+      background: #0f172a;
+      color: #ffffff;
+      border-bottom: 1px solid #1e293b;
+    }
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 64px;
+      gap: 16px;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #cbd5e1;
+    }
+    .nav-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .btn {
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      text-decoration: none;
+    }
+    .btn-primary {
+      background: #1d4ed8;
+      border-color: #1d4ed8;
+      color: #ffffff;
+    }
+    .btn-primary:hover { background: #1e40af; }
+    main { padding: 32px 0 64px; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 24px;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 20px;
+    }
+    .products {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .product {
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 14px;
+      background: #f8fafc;
+    }
+    .product h4 { margin: 0 0 4px; font-size: 15px; }
+    .product p { margin: 0 0 10px; font-size: 13px; color: #475569; }
+    .price { font-weight: 700; color: #0f172a; margin-bottom: 10px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px; }
+    select, input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      background: #ffffff;
+    }
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      overflow-x: auto;
+      min-height: 150px;
+    }
+    .cart-note {
+      margin-top: 12px;
+      font-size: 13px;
+      color: #0f766e;
+      font-weight: 600;
+    }
+    @media (max-width: 820px) {
+      .grid { grid-template-columns: 1fr; }
+      .products { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-banner">
+    Demo data — External Shop Simulation embedding ConsentBridge SDK (pk_live_retailmart_demo_key_001)
+  </div>
+
+  <header>
+    <div class="container nav">
+      <div class="brand">
+        RetailMart Storefront
+        <span class="pill">External Site (Port 3001)</span>
+      </div>
+      <div class="nav-actions">
+        <button type="button" class="btn btn-primary" id="open-widget-btn">Open Privacy Preferences</button>
+        <a class="btn" href="http://localhost:3000/portal?company=retailmart" target="_blank" rel="noopener">Data Principal Portal</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="grid">
+      <section class="card">
+        <h2 style="margin-top: 0;">Storefront Catalog</h2>
+        <p style="color: #475569; font-size: 14px;">
+          This standalone HTML shop runs on a separate origin and loads the live ConsentBridge widget
+          from the Django API. Preferences saved here are written to RetailMart's tenant ledger and trigger signed webhooks.
+        </p>
+
+        <div class="products">
+          <div class="product">
+            <h4>Ergonomic Desk Lamp</h4>
+            <p>Warm/cool dimmable aluminum task lighting for home studios.</p>
+            <div class="price">$68.00</div>
+            <button type="button" class="btn add-to-cart" data-item="Ergonomic Desk Lamp">Add to Demo Cart</button>
+          </div>
+          <div class="product">
+            <h4>Wireless Mechanical Keyboard</h4>
+            <p>Compact tactile switches with multi-device Bluetooth pairing.</p>
+            <div class="price">$129.00</div>
+            <button type="button" class="btn add-to-cart" data-item="Wireless Mechanical Keyboard">Add to Demo Cart</button>
+          </div>
+          <div class="product">
+            <h4>Insulated Travel Tumbler</h4>
+            <p>Double-wall stainless steel, 16 oz matte navy finish.</p>
+            <div class="price">$28.00</div>
+            <button type="button" class="btn add-to-cart" data-item="Insulated Travel Tumbler">Add to Demo Cart</button>
+          </div>
+          <div class="product">
+            <h4>Canvas Commuter Tote</h4>
+            <p>16-inch padded laptop sleeve with water-resistant lining.</p>
+            <div class="price">$84.00</div>
+            <button type="button" class="btn add-to-cart" data-item="Canvas Commuter Tote">Add to Demo Cart</button>
+          </div>
+        </div>
+        <div id="cart-status" class="cart-note">Cart: 0 items</div>
+      </section>
+
+      <aside class="card">
+        <h3 style="margin-top: 0;">Shopper Session &amp; Widget Inspector</h3>
+        <label for="profile-select">Select Demo Shopper Profile</label>
+        <select id="profile-select">
+          <option value="CUST-1001|ananya.sharma@example.demo|Ananya Sharma">CUST-1001 — Ananya Sharma (Demo data)</option>
+          <option value="CUST-1002|rohan.verma@example.demo|Rohan Verma">CUST-1002 — Rohan Verma (Demo data)</option>
+          <option value="CUST-1003|meera.iyer@example.demo|Meera Iyer">CUST-1003 — Meera Iyer (Demo data)</option>
+          <option value="CUST-NEW-2026|guest.shopper@example.demo|Guest Shopper">CUST-NEW-2026 — New Guest Shopper</option>
+        </select>
+
+        <label for="api-base-input">ConsentBridge API Base URL</label>
+        <input id="api-base-input" type="text" value="" />
+
+        <div style="display: flex; gap: 8px; margin-bottom: 14px;">
+          <button type="button" class="btn btn-primary" id="reload-widget-btn">Reload Widget for Shopper</button>
+          <button type="button" class="btn" id="open-widget-btn-2">Launch Modal</button>
+        </div>
+
+        <label>Latest Consent Submission Response</label>
+        <pre id="response-log">Waiting for ConsentBridge widget initialization...</pre>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var isSeparateLocalShop = window.location.port === "3001";
+      var defaultApiBase = isSeparateLocalShop
+        ? "http://localhost:8000/api/v1"
+        : window.location.origin + "/api/v1";
+      var defaultSdkUrl = isSeparateLocalShop
+        ? "http://localhost:8000/sdk/consentbridge.js"
+        : window.location.origin + "/sdk/consentbridge.js";
+      var defaultPortalUrl = isSeparateLocalShop
+        ? "http://localhost:3000/portal"
+        : window.location.origin + "/portal";
+
+      var cartCount = 0;
+      var cartStatus = document.getElementById("cart-status");
+      var responseLog = document.getElementById("response-log");
+      var profileSelect = document.getElementById("profile-select");
+      var apiInput = document.getElementById("api-base-input");
+      apiInput.value = defaultApiBase;
+
+      document.querySelectorAll(".add-to-cart").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          cartCount += 1;
+          cartStatus.textContent = "Cart: " + cartCount + " item(s) — last added: " + btn.getAttribute("data-item");
+        });
+      });
+
+      function initForSelectedProfile(autoOpen) {
+        var parts = profileSelect.value.split("|");
+        var apiBase = apiInput.value.trim();
+        if (!window.ConsentBridge) {
+          responseLog.textContent = "SDK script could not be loaded from " + defaultSdkUrl;
+          return;
+        }
+        window.ConsentBridge.init({
+          publishableKey: "pk_live_retailmart_demo_key_001",
+          apiBaseUrl: apiBase,
+          portalUrl: defaultPortalUrl,
+          externalRef: parts[0],
+          email: parts[1],
+          fullName: parts[2],
+          autoOpen: Boolean(autoOpen),
+          onSaved: function (result) {
+            responseLog.textContent = JSON.stringify(result, null, 2);
+          }
+        })
+          .then(function (cfg) {
+            responseLog.textContent = JSON.stringify(
+              {
+                loaded_company: cfg.company.name,
+                is_demo: cfg.company.is_demo,
+                notice_version: cfg.notice.version_number,
+                existing_decisions: cfg.existing_decisions
+              },
+              null,
+              2
+            );
+          })
+          .catch(function (err) {
+            responseLog.textContent = "Error: " + err.message;
+          });
+      }
+
+      document.getElementById("reload-widget-btn").addEventListener("click", function () {
+        initForSelectedProfile(false);
+      });
+      document.getElementById("open-widget-btn").addEventListener("click", function () {
+        if (window.ConsentBridge) window.ConsentBridge.open();
+      });
+      document.getElementById("open-widget-btn-2").addEventListener("click", function () {
+        if (window.ConsentBridge) window.ConsentBridge.open();
+      });
+      profileSelect.addEventListener("change", function () {
+        initForSelectedProfile(false);
+      });
+
+      var sdkScript = document.createElement("script");
+      sdkScript.src = defaultSdkUrl;
+      sdkScript.onload = function () {
+        initForSelectedProfile(false);
+      };
+      sdkScript.onerror = function () {
+        responseLog.textContent = "Failed to load SDK from " + defaultSdkUrl;
+      };
+      document.body.appendChild(sdkScript);
+    })();
+  </script>
+</body>
+</html>

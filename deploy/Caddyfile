@@ -1,0 +1,15 @@
+{
+  email {$ADMIN_EMAIL:admin@example.com}
+}
+
+{$APP_DOMAIN:app.example.com} {
+  reverse_proxy frontend:3000
+}
+
+{$API_DOMAIN:api.example.com} {
+  reverse_proxy backend:8000
+}
+
+{$DEMO_DOMAIN:demo.example.com} {
+  reverse_proxy demo-site:80
+}

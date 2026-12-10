@@ -1,0 +1,77 @@
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+      API_DOMAIN: ${API_DOMAIN}
+      DEMO_DOMAIN: ${DEMO_DOMAIN}
+      ADMIN_EMAIL: ${DEFAULT_FROM_EMAIL:-admin@example.com}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+      - backend
+      - demo-site
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-consentbridge}
+      POSTGRES_USER: ${POSTGRES_USER:-consentbridge}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-consentbridge} -d ${POSTGRES_DB:-consentbridge}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - path: .env.prod
+        required: false
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-consentbridge}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-consentbridge}
+    volumes:
+      - ./sdk:/app/sdk_dist:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL}
+        NEXT_PUBLIC_SDK_URL: ${NEXT_PUBLIC_SDK_URL}
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL}
+      NEXT_PUBLIC_SDK_URL: ${NEXT_PUBLIC_SDK_URL}
+      INTERNAL_API_BASE_URL: http://backend:8000/api/v1
+    depends_on:
+      - backend
+
+  demo-site:
+    image: nginx:alpine
+    restart: unless-stopped
+    volumes:
+      - ./demo-site:/usr/share/nginx/html:ro
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
